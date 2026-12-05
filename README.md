@@ -31,31 +31,38 @@ The Vite development server serves the React application and proxies `/api` requ
 
 ```text
 service-usage-dashboard/
-├── backend/
-│   ├── src/
-│   │   ├── app.js
-│   │   ├── server.js
-│   │   ├── controllers/usageController.js
-│   │   ├── routes/usageRoutes.js
-│   │   └── utils/{data.js,http.js}
-│   └── test/{api.test.js,data.test.js}
-├── frontend/
-│   ├── src/
-│   │   ├── components/
-│   │   ├── api.mjs
-│   │   ├── App.jsx
-│   │   ├── main.jsx
-│   │   ├── styles.css
-│   │   └── utils.mjs
-│   ├── test/dashboard.test.mjs
-│   ├── index.html
-│   └── vite.config.mjs
-├── service-usage.json
-├── package.json
-├── package-lock.json
-└── .gitignore
+|-- api/
+|   |-- _handlers.js
+|   |-- health.js
+|   |-- services.js
+|   |-- usage.js
+|   `-- usage/summary.js
+|-- backend/
+|   |-- src/
+|   |   |-- app.js
+|   |   |-- server.js
+|   |   |-- controllers/usageController.js
+|   |   |-- routes/usageRoutes.js
+|   |   `-- utils/{data.js,http.js}
+|   `-- test/
+|       |-- api.test.js
+|       |-- data.test.js
+|       `-- vercelHandlers.test.js
+|-- frontend/
+|   |-- src/components/
+|   |-- src/App.jsx
+|   |-- src/api.mjs
+|   |-- src/utils.mjs
+|   |-- test/dashboard.test.mjs
+|   |-- index.html
+|   `-- vite.config.mjs
+|-- service-usage.json
+|-- package.json
+|-- package-lock.json
+|-- vercel.json
+|-- README.md
+`-- .gitignore
 ```
-
 ## Installation and startup
 
 Install the locked dependencies:
@@ -125,6 +132,13 @@ Cleaning is in-memory and does not write to the source JSON:
 - Automated insights flag the first day at least 1.8 times the selected period's median, a decline of at least 10% between the first and last quarter windows (for ranges with at least six observed days), or a service share of at least 35%. These are simple descriptive thresholds, not forecasts.
 - The API includes `averageP95Ms`, which is the arithmetic mean of available daily p95 measurements. It is not a combined percentile across requests and should not be interpreted as one.
 
+## Vercel deployment
+
+The repository includes Vercel Functions for the same four read-only API routes. `vercel.json` builds the Vite app into `frontend/dist` and includes the root `service-usage.json` in each API function bundle. The frontend uses same-origin `/api` requests in production; the Vite proxy remains for local development.
+
+In Vercel, keep **Root Directory** set to `./` and use the Vite framework preset. The build command and output directory are also declared in `vercel.json` as `npm run build:client` and `frontend/dist`. Use `npm ci` as the install command; no environment variables are required.
+
+After importing the GitHub repository, redeploy and verify `/api/health` and the dashboard URL. The API handlers use the existing controller and cleaning utilities; they do not start a long-running Express listener in the serverless environment.
 ## Tests and build
 
 Run backend and frontend utility/API tests:
@@ -143,7 +157,7 @@ The tests use Node's built-in test runner. They cover validation and cleaning, a
 
 ## Security and known limitations
 
-- This is a local, read-only demonstration API. It has no authentication, write operations, database, CORS configuration, or deployment setup.
+- This is a read-only demonstration API. It has no authentication, write operations, database, or CORS configuration.
 - The JSON file is synchronously read and cleaned for each API request. This is appropriate for the small supplied dataset, not a large or frequently updated data source.
 - Missing service-day rows are not imputed in the chart; daily averages use the observed date range as described above.
 - Trend and insight thresholds are intentionally simple and can be noisy on short ranges.
